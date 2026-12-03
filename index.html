@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MediRoute Dashboard</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: navy sidebar (nav + status) on the left, white content area with filter bar, KPI cards, charts, tables. Stacks to a top bar on phones. */
+:root{
+  --navy:#0b1f3a; --navy-2:#13305a; --navy-fg:#e6edf7; --navy-mut:#9fb3cf;
+  --bg:#f4f7fa; --card:#ffffff; --fg:#14233a; --mut:#5b6b80; --line:#dde5ee;
+  --teal:#0f9d8f; --teal-soft:#d9f2ee; --indigo:#4f46e5; --indigo-soft:#e4e2fb;
+  --good:#1a8f4c; --good-bg:#dff3e7; --warn:#a15c00; --warn-bg:#fdf0d5; --bad:#b4232a; --bad-bg:#fbe1e1;
+  --row-amber:#fff3d6; --row-red:#fde4e4; --row-grey:#eef0f3; --shadow:0 1px 2px rgba(11,31,58,.06),0 6px 18px rgba(11,31,58,.06);
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --font-h:"Space Grotesk","Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0a1424; --card:#112038; --fg:#e8eef7; --mut:#93a4bb; --line:#223552;
+  --teal:#2cc5b4; --teal-soft:#0f3a3a; --indigo:#8b87ff; --indigo-soft:#25255a;
+  --good:#4cd18a; --good-bg:#0f3322; --warn:#f0b04a; --warn-bg:#3a2a0b; --bad:#ff8087; --bad-bg:#3d1519;
+  --row-amber:#3a2d0e; --row-red:#3d1a1d; --row-grey:#1a2a42; --shadow:0 1px 2px rgba(0,0,0,.4);
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0a1424; --card:#112038; --fg:#e8eef7; --mut:#93a4bb; --line:#223552;
+  --teal:#2cc5b4; --teal-soft:#0f3a3a; --indigo:#8b87ff; --indigo-soft:#25255a;
+  --good:#4cd18a; --good-bg:#0f3322; --warn:#f0b04a; --warn-bg:#3a2a0b; --bad:#ff8087; --bad-bg:#3d1519;
+  --row-amber:#3a2d0e; --row-red:#3d1a1d; --row-grey:#1a2a42; --shadow:0 1px 2px rgba(0,0,0,.4);
+  color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.45}
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+.side{background:var(--navy);color:var(--navy-fg);padding-block:22px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:18px;position:sticky;top:0;height:100vh;overflow:auto;display:flex;flex-direction:column;gap:18px}
+.brand{font-family:var(--font-h);font-size:19px;font-weight:700;letter-spacing:.2px;line-height:1.15}
+.brand small{display:block;font-family:var(--font);font-weight:400;font-size:11.5px;color:var(--navy-mut);margin-top:6px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{color:var(--navy-fg);text-decoration:none;padding:7px 10px;border-radius:8px;font-size:13px}
+.nav a:hover,.nav a:focus-visible{background:var(--navy-2);outline:none}
+.sidebox{border-top:1px solid var(--navy-2);padding-top:14px;display:flex;flex-direction:column;gap:9px;font-size:12px;color:var(--navy-mut)}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.b-load{background:#3a4a66;color:#e6edf7}.b-ok{background:#12594f;color:#bff5ec}.b-err{background:#7a1d24;color:#ffd5d8}
+.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:7px 13px;border-radius:9px;cursor:pointer}
+.btn:hover{border-color:var(--teal)}
+.btn:focus-visible,select:focus-visible,input:focus-visible,th button:focus-visible,a:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.btn.primary{background:var(--teal);color:#fff;border-color:var(--teal)}
+.side .btn{background:var(--navy-2);color:var(--navy-fg);border-color:#24457a;width:100%}
+.main{padding-block:22px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));min-width:0}
+.topline{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
+h1{font-family:var(--font-h);font-size:26px;margin:0;letter-spacing:-.2px}
+.note{color:var(--mut);font-size:12.5px;margin-top:3px}
+h2{font-family:var(--font-h);font-size:19px;margin:0 0 4px}
+.sec{margin-top:34px;scroll-margin-top:12px}
+.sec>.sub{color:var(--mut);margin:0 0 14px;font-size:13px}
+.warn{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn);border-radius:10px;padding:10px 14px;margin-bottom:12px}
+.warn b{display:block;margin-bottom:2px}
+.filters{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px;position:static}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.4px;min-width:0}
+select,input[type=text],input[type=date],input[type=url],input[type=search]{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 8px;min-width:0;width:100%}
+.fbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px}
+.count{font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:16px}
+.kpi .l{color:var(--mut);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.kpi .v{font-family:var(--font-h);font-size:26px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi .s{color:var(--mut);font-size:12px;margin-top:3px}
+.kpi.teal .v{color:var(--teal)}.kpi.bad .v{color:var(--bad)}.kpi.amber .v{color:var(--warn)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:16px;min-width:0}
+.panel h3{font-family:var(--font-h);font-size:15px;margin:0 0 10px}
+.chartbox{position:relative;height:300px}
+.chartbox .empty{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:var(--mut);text-align:center}
+.chartbox.noData .empty{display:flex}.chartbox.noData canvas{visibility:hidden}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;max-height:460px;overflow-y:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:13px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--card);z-index:1}
+th button{all:unset;cursor:pointer;font-weight:700;color:var(--fg)}
+th button::after{content:" ↕";color:var(--mut);font-weight:400}
+th[aria-sort=ascending] button::after{content:" ▲";color:var(--teal)}th[aria-sort=descending] button::after{content:" ▼";color:var(--teal)}
+td.n,th.n{text-align:right}
+tr.late td{background:var(--row-amber)}tr.over td{background:var(--row-red)}tr.canc td{background:var(--row-grey);text-decoration:line-through;color:var(--mut)}tr.low td{background:var(--row-red)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.tools input{max-width:300px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--mut);font-size:12px;margin-bottom:8px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid var(--line)}
+.alerts{display:flex;flex-direction:column;gap:8px;max-height:360px;overflow:auto}
+.alert{border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:8px;padding:8px 10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.alert b{overflow-wrap:anywhere}
+.pill{border-radius:99px;padding:1px 9px;font-size:12px;font-weight:600;background:var(--bad-bg);color:var(--bad)}
+.insights{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}
+.ins{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+.ins h4{font-family:var(--font-h);font-size:15px;margin:0 0 6px;color:var(--teal)}
+.ins p{margin:0}
+.msg{padding:18px;text-align:center;color:var(--mut);background:var(--card);border:1px dashed var(--line);border-radius:12px}
+.settings{position:fixed;inset:0;background:rgba(5,12,24,.6);display:flex;justify-content:center;align-items:flex-start;padding:20px 16px;overflow:auto;z-index:20}
+.settings .box{background:var(--card);border-radius:16px;padding:20px;max-width:720px;width:100%}
+.settings h3{font-family:var(--font-h);margin:0 0 12px}
+.src{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px}
+.src .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.src .res{font-size:12.5px;color:var(--mut)}
+.res.ok{color:var(--good)}.res.bad{color:var(--bad)}
+.stat{font-size:12px}.stat.ok{color:var(--good)}.stat.err{color:var(--bad)}
+@media (max-width:860px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:static;height:auto;padding-right:max(16px,env(safe-area-inset-right,0px));flex-direction:column;gap:12px}
+  .nav{flex-direction:row;flex-wrap:wrap;gap:4px}
+  .nav a{background:var(--navy-2);padding:5px 9px;font-size:12px}
+  .chartbox{height:260px}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+
+</head><body>
+<div class="app">
+<aside class="side">
+  <div class="brand">MediRoute<br>Health Supplies Pvt. Ltd.<small>Demonstration dashboard using fictional data.</small></div>
+  <nav class="nav" aria-label="Sections">
+    <a href="#overview">Executive Overview</a><a href="#sales">Sales Analytics</a><a href="#regional">Regional Performance</a>
+    <a href="#product">Product Intelligence</a><a href="#customer">Customer Analytics</a><a href="#orders">Order Management</a>
+    <a href="#inventory">Inventory Monitoring</a><a href="#team">Sales Team Performance</a><a href="#insights">Management Insights</a>
+  </nav>
+  <div class="sidebox">
+    <div class="srow"><span>Sales data</span><span id="bSales" class="badge b-load">Loading</span></div>
+    <div class="srow"><span>Inventory data</span><span id="bInv" class="badge b-load">Loading</span></div>
+    <div id="lastS">Sales last refresh: none yet</div>
+    <div id="lastI">Inventory last refresh: none yet</div>
+    <button class="btn" id="btnRefresh" type="button">Refresh Data</button>
+    <button class="btn" id="btnSettings" type="button">Settings</button>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="topline">
+    <div><h1>MediRoute Dashboard</h1><div class="note">Pan-India B2B distributor of healthcare supplies. Demonstration dashboard using fictional data. Cancelled orders are excluded from revenue, profit, pending payments and delivery measures.</div></div>
+  </div>
+  <div id="warnBox"></div>
+
+  <section class="filters" aria-label="Filters">
+    <div class="fgrid">
+      <label class="f">From date<input type="date" id="fFrom"></label>
+      <label class="f">To date<input type="date" id="fTo"></label>
+      <label class="f">Region<select id="fRegion"></select></label>
+      <label class="f">State<select id="fState"></select></label>
+      <label class="f">City<select id="fCity"></select></label>
+      <label class="f">Product<select id="fProduct"></select></label>
+      <label class="f">Category<select id="fCategory"></select></label>
+      <label class="f">Payment Status<select id="fPay"></select></label>
+      <label class="f">Order Status<select id="fOrd"></select></label>
+    </div>
+    <div class="fbar"><span class="count" id="showing">Showing 0 of 0 orders</span><button class="btn" id="btnReset" type="button">Reset Filters</button></div>
+  </section>
+
+  <section class="sec" id="overview"><h2>Executive Overview</h2><p class="sub">How are we doing overall? Figures follow the filters above.</p>
+    <div id="kpis" class="kpis"></div></section>
+
+  <section class="sec" id="sales"><h2>Sales Analytics</h2><p class="sub">How sales, margins and payments move month by month.</p>
+    <div class="grid2">
+      <div class="panel" style="grid-column:1/-1"><h3>Monthly revenue and gross profit</h3><div class="chartbox" id="bx1"><canvas id="c1"></canvas><div class="empty">No data for this chart.</div></div></div>
+      <div class="panel"><h3>Revenue by region</h3><div class="chartbox" id="bx2"><canvas id="c2"></canvas><div class="empty">No data for this chart.</div></div></div>
+      <div class="panel"><h3>Revenue by category</h3><div class="chartbox" id="bx3"><canvas id="c3"></canvas><div class="empty">No data for this chart.</div></div></div>
+    </div></section>
+
+  <section class="sec" id="regional"><h2>Regional Performance</h2><p class="sub">Which regions and states earn the most, and where margin is weak.</p>
+    <div class="grid2">
+      <div class="panel"><h3>Region summary</h3><div class="tw" id="tRegion"></div></div>
+      <div class="panel"><h3>Top 10 states by revenue</h3><div class="chartbox" id="bx4"><canvas id="c4"></canvas><div class="empty">No data for this chart.</div></div></div>
+    </div></section>
+
+  <section class="sec" id="product"><h2>Product Intelligence</h2><p class="sub">Which products and categories earn the most profit.</p>
+    <div class="grid2">
+      <div class="panel"><h3>Top 10 products by revenue</h3><div class="chartbox" id="bx5"><canvas id="c5"></canvas><div class="empty">No data for this chart.</div></div></div>
+      <div class="panel"><h3>Gross profit by category</h3><div class="chartbox" id="bx6"><canvas id="c6"></canvas><div class="empty">No data for this chart.</div></div></div>
+      <div class="panel" style="grid-column:1/-1"><h3>Product margin table</h3><div class="tw" id="tProd"></div></div>
+    </div></section>
+
+  <section class="sec" id="customer"><h2>Customer Analytics</h2><p class="sub">Who are the best customers, and how dependent are we on a few.</p>
+    <div id="custKpis" class="kpis" style="margin-bottom:14px"></div>
+    <div class="panel"><h3>Top 10 customers by revenue</h3><div class="tw" id="tCust"></div></div></section>
+
+  <section class="sec" id="orders"><h2>Order Management</h2><p class="sub">Which orders are late, overdue or unpaid. Shows orders matching the filters above.</p>
+    <div class="legend"><span><i style="background:var(--row-amber)"></i>Delivered late</span><span><i style="background:var(--row-red)"></i>Open and past expected date</span><span><i style="background:var(--row-grey)"></i>Cancelled</span></div>
+    <div class="tools"><input type="search" id="oSearch" placeholder="Search orders" aria-label="Search orders"><span class="count" id="oCount"></span><button class="btn" id="btnCsv" type="button">Download filtered sales (CSV)</button></div>
+    <div class="tw" id="tOrders"></div></section>
+
+  <section class="sec" id="inventory"><h2>Inventory Monitoring</h2><p class="sub">What is about to run out. Only the Product and Category filters apply here. Low Stock means Stock_On_Hand below Reorder_Level.</p>
+    <div id="invKpis" class="kpis" style="margin-bottom:14px"></div>
+    <div class="grid2">
+      <div class="panel"><h3>Low stock alerts, most urgent first</h3><div class="note" style="margin:-6px 0 8px">Sorted by days of cover (stock divided by average daily units sold in the 90 days to the latest order), then by stock as a share of reorder level.</div><div class="alerts" id="alerts"></div></div>
+      <div class="panel"><h3>All inventory</h3><div class="tools"><input type="search" id="iSearch" placeholder="Search inventory" aria-label="Search inventory"></div><div class="tw" id="tInv"></div></div>
+    </div></section>
+
+  <section class="sec" id="team"><h2>Sales Team Performance</h2><p class="sub">Which sales representative earns the most, and who delivers on time.</p>
+    <div class="panel"><div class="tw" id="tTeam"></div></div></section>
+
+  <section class="sec" id="insights"><h2>Management Insights</h2><p class="sub">Written automatically from the currently filtered data. Every figure is calculated from the sheet.</p>
+    <div class="insights" id="insBox"></div></section>
+</main>
+</div>
+
+<div class="settings" id="settings" hidden>
+  <div class="box" role="dialog" aria-label="Settings">
+    <h3>Settings: data sources</h3>
+    <p class="note" style="margin-top:0">Replace a published CSV link, or upload a CSV file as a backup. Test checks a link without changing the dashboard.</p>
+    <div class="src"><b>Sales CSV link</b><input type="url" id="uSales"><div class="row"><button class="btn primary" type="button" id="saveSales">Save</button><button class="btn" type="button" id="testSales">Test</button><label class="btn" style="cursor:pointer">Upload CSV<input type="file" accept=".csv,text/csv" id="fileSales" hidden></label></div><div class="res" id="resSales"></div></div>
+    <div class="src"><b>Inventory CSV link</b><input type="url" id="uInv"><div class="row"><button class="btn primary" type="button" id="saveInv">Save</button><button class="btn" type="button" id="testInv">Test</button><label class="btn" style="cursor:pointer">Upload CSV<input type="file" accept=".csv,text/csv" id="fileInv" hidden></label></div><div class="res" id="resInv"></div></div>
+    <div class="row"><button class="btn" type="button" id="resetLinks">Restore original links</button><button class="btn primary" type="button" id="closeSettings">Close</button></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+(function(){
+"use strict";
+var DEF={
+  sales:"https://docs.google.com/spreadsheets/d/e/2PACX-1vQs2fXdHgcxA-PISpZF5UTT-Z4jSZAD6iWlCOvrdiTxyPm6rPTU9-tAQZghWslUuGPr65VEielhpnAw/pub?gid=455785662&single=true&output=csv",
+  inv:"https://docs.google.com/spreadsheets/d/e/2PACX-1vQs2fXdHgcxA-PISpZF5UTT-Z4jSZAD6iWlCOvrdiTxyPm6rPTU9-tAQZghWslUuGPr65VEielhpnAw/pub?gid=248797995&single=true&output=csv"
+};
+var $=function(id){return document.getElementById(id)};
+var DAY=86400000;
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+var SRC={
+  sales:{key:"sales",name:"Sales",url:store("mr_sales")||DEF.sales,status:"Loading",last:null,err:"",mode:"live",rows:[],need:"Order_ID"},
+  inv:{key:"inv",name:"Inventory",url:store("mr_inv")||DEF.inv,status:"Loading",last:null,err:"",mode:"live",rows:[],need:"Product_ID"}
+};
+var SALES=[],INV=[];
+
+/* ---------- parsing ---------- */
+function parseCSV(t){
+  var rows=[],row=[],f="",q=false,i=0,c;
+  if(t.charCodeAt(0)===0xFEFF)t=t.slice(1);
+  for(;i<t.length;i++){c=t[i];
+    if(q){ if(c==='"'){ if(t[i+1]==='"'){f+='"';i++} else q=false } else f+=c }
+    else if(c==='"')q=true;
+    else if(c===","){row.push(f);f=""}
+    else if(c==="\n"||c==="\r"){ if(c==="\r"&&t[i+1]==="\n")i++; row.push(f);f=""; if(row.length>1||row[0]!=="")rows.push(row); row=[] }
+    else f+=c;
+  }
+  if(f!==""||row.length){row.push(f); if(row.length>1||row[0]!=="")rows.push(row)}
+  if(!rows.length)return [];
+  var h=rows[0].map(function(x){return x.trim()});
+  return rows.slice(1).map(function(r){var o={};h.forEach(function(k,j){o[k]=(r[j]||"").trim()});return o});
+}
+function parseDate(s){
+  if(!s)return null; s=String(s).trim(); var m;
+  if((m=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s)))return Date.UTC(+m[1],+m[2]-1,+m[3]);
+  if((m=/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/.exec(s)))return Date.UTC(+m[3],+m[2]-1,+m[1]);
+  var d=Date.parse(s); if(isNaN(d))return null; var x=new Date(d); return Date.UTC(x.getFullYear(),x.getMonth(),x.getDate());
+}
+function num(s){var n=parseFloat(String(s).replace(/[₹,\s]/g,""));return isNaN(n)?0:n}
+function prepSales(rows){
+  return rows.filter(function(r){return r.Order_ID}).map(function(r){
+    var o=Object.assign({},r);
+    o.q=num(r.Quantity);o.p=num(r.Unit_Price);o.c=num(r.Unit_Cost);
+    o.rev=o.q*o.p;o.cost=o.q*o.c;o.gp=o.rev-o.cost;
+    o.od=parseDate(r.Order_Date);o.ed=parseDate(r.Expected_Delivery_Date);o.ad=parseDate(r.Actual_Delivery_Date);
+    o.canc=r.Order_Status.toLowerCase()==="cancelled";
+    o.deliv=r.Order_Status.toLowerCase()==="delivered";
+    var ps=r.Payment_Status.toLowerCase();
+    o.pend=!o.canc&&(ps==="pending"||ps==="partially paid");
+    o.late=!o.canc&&o.deliv&&o.ad!==null&&o.ed!==null&&o.ad>o.ed;
+    return o;
+  });
+}
+function prepInv(rows){
+  return rows.filter(function(r){return r.Product_ID||r.Product_Name}).map(function(r){
+    var o=Object.assign({},r);o.stock=num(r.Stock_On_Hand);o.reorder=num(r.Reorder_Level);o.uc=num(r.Unit_Cost);
+    o.low=o.stock<o.reorder;o.pct=o.reorder?o.stock/o.reorder*100:100;return o;
+  });
+}
+
+/* ---------- formatting ---------- */
+function inr(n,d){return "₹"+(n||0).toLocaleString("en-IN",{minimumFractionDigits:d===undefined?2:d,maximumFractionDigits:d===undefined?2:d})}
+function int(n){return Math.round(n).toLocaleString("en-IN")}
+function pct(n,d){return (isFinite(n)?n:0).toFixed(d===undefined?2:d)+"%"}
+function dstr(ms){if(ms===null||ms===undefined)return "";var d=new Date(ms);return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0")}
+function esc(s){return String(s===undefined||s===null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function stamp(d){return d.toLocaleString("en-IN",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit"})}
+
+/* ---------- data loading ---------- */
+function setBadge(s){
+  var b=$(s.key==="sales"?"bSales":"bInv");
+  b.textContent=s.status;b.className="badge "+(s.status==="Error"?"b-err":s.status==="Loading"?"b-load":"b-ok");
+  $(s.key==="sales"?"lastS":"lastI").textContent=s.name+" last refresh: "+(s.last?stamp(s.last):"none yet");
+}
+function showWarnings(){
+  var h="";
+  [SRC.sales,SRC.inv].forEach(function(s){
+    if(s.status==="Error"){
+      h+='<div class="warn" role="alert"><b>'+s.name+" data could not be refreshed.</b>"+esc(s.err)+
+      ". Likely causes: no internet connection, the Google Sheet is no longer published to the web, or the link is wrong. "+
+      (s.last?"Showing the last good data from "+esc(stamp(s.last))+".":"No data has loaded yet.")+"</div>";
+    }
+  });
+  $("warnBox").innerHTML=h;
+}
+function loadSource(s,force){
+  if(s.mode==="upload"&&!force)return Promise.resolve();
+  if(!s.last)s.status="Loading";
+  setBadge(s);
+  return fetch(s.url,{cache:"no-store"}).then(function(r){
+    if(!r.ok)throw new Error("The server answered with status "+r.status);
+    return r.text();
+  }).then(function(t){
+    var rows=parseCSV(t);
+    if(!rows.length||!(s.need in rows[0]))throw new Error("The link returned something that is not the expected "+s.name+" CSV (column "+s.need+" not found). It may be a web page instead of the published CSV link");
+    applyRows(s,rows);s.mode="live";s.status="Connected";s.err="";s.last=new Date();
+  }).catch(function(e){
+    s.status="Error";s.err=(e&&e.message)?e.message:"Unknown error";
+  }).then(function(){setBadge(s);showWarnings()});
+}
+function applyRows(s,rows){
+  if(s.key==="sales")SALES=prepSales(rows);else INV=prepInv(rows);
+}
+function loadAll(force){
+  return Promise.all([loadSource(SRC.sales,force),loadSource(SRC.inv,force)]).then(function(){fillOptions();render()});
+}
+
+/* ---------- filters ---------- */
+var FIDS={Region:"fRegion",State:"fState",City:"fCity",Product_Name:"fProduct",Category:"fCategory",Payment_Status:"fPay",Order_Status:"fOrd"};
+function uniq(list,k){var s={};list.forEach(function(r){if(r[k])s[r[k]]=1});return Object.keys(s).sort()}
+function fillOptions(){
+  Object.keys(FIDS).forEach(function(k){
+    var el=$(FIDS[k]),cur=el.value,vals=uniq(SALES,k);
+    if(k==="Product_Name"){var m={};vals.concat(uniq(INV,"Product_Name")).forEach(function(v){m[v]=1});vals=Object.keys(m).sort()}
+    if(k==="Category"){var m2={};vals.concat(uniq(INV,"Category")).forEach(function(v){m2[v]=1});vals=Object.keys(m2).sort()}
+    el.innerHTML='<option value="">All</option>'+vals.map(function(v){return '<option value="'+esc(v)+'">'+esc(v)+"</option>"}).join("");
+    if(cur&&vals.indexOf(cur)>=0)el.value=cur;
+  });
+}
+function filtered(){
+  var f=$("fFrom").value?parseDate($("fFrom").value):null,t=$("fTo").value?parseDate($("fTo").value):null;
+  return SALES.filter(function(r){
+    if(f!==null&&(r.od===null||r.od<f))return false;
+    if(t!==null&&(r.od===null||r.od>t))return false;
+    for(var k in FIDS){var v=$(FIDS[k]).value;if(v&&r[k]!==v)return false}
+    return true;
+  });
+}
+function invFiltered(){
+  var p=$("fProduct").value,c=$("fCategory").value;
+  return INV.filter(function(r){return (!p||r.Product_Name===p)&&(!c||r.Category===c)});
+}
+
+/* ---------- aggregation ---------- */
+function active(rows){return rows.filter(function(r){return !r.canc})}
+function sum(rows,k){return rows.reduce(function(a,r){return a+r[k]},0)}
+function group(rows,k){
+  var m={};rows.forEach(function(r){var g=r[k]||"(blank)";var o=m[g]||(m[g]={name:g,rev:0,cost:0,gp:0,n:0,q:0});o.rev+=r.rev;o.cost+=r.cost;o.gp+=r.gp;o.n++;o.q+=r.q});
+  return Object.keys(m).map(function(x){var o=m[x];o.mg=o.rev?o.gp/o.rev*100:0;return o});
+}
+function byRev(a){return a.slice().sort(function(x,y){return y.rev-x.rev})}
+
+/* ---------- charts ---------- */
+var CH={};
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+function drawChart(id,boxId,cfg,hasData){
+  if(CH[id]){CH[id].destroy();delete CH[id]}
+  var box=$(boxId);box.classList.toggle("noData",!hasData);
+  if(!hasData||typeof Chart==="undefined")return;
+  CH[id]=new Chart($(id),cfg);
+}
+function baseOpts(extra){
+  var fg=css("--mut"),ln=css("--line");
+  var o={responsive:true,maintainAspectRatio:false,animation:false,
+    plugins:{legend:{labels:{color:fg}},tooltip:{callbacks:{label:function(c){var v=c.parsed.y!==undefined&&c.chart.options.indexAxis!=="y"?c.parsed.y:(c.parsed.x!==undefined&&c.chart.options.indexAxis==="y"?c.parsed.x:c.parsed);return (c.dataset.label?c.dataset.label+": ":(c.label?c.label+": ":""))+inr(typeof v==="number"?v:c.raw,0)}}}},
+    scales:{x:{ticks:{color:fg},grid:{color:ln}},y:{ticks:{color:fg},grid:{color:ln}}}};
+  return Object.assign(o,extra||{});
+}
+var PAL=function(){return [css("--teal"),css("--indigo"),"#2f80ed","#14b8a6","#8b5cf6","#0ea5e9","#6366f1","#10b981","#a78bfa","#38bdf8"]};
+function monthLabel(k){var p=k.split("-");return new Date(Date.UTC(+p[0],+p[1]-1,1)).toLocaleString("en-IN",{month:"short",year:"numeric",timeZone:"UTC"})}
+
+function renderCharts(rows){
+  var a=active(rows),teal=css("--teal"),ind=css("--indigo");
+  var mm={};a.forEach(function(r){if(r.od===null)return;var d=new Date(r.od),k=d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0");var o=mm[k]||(mm[k]={rev:0,gp:0});o.rev+=r.rev;o.gp+=r.gp});
+  var keys=Object.keys(mm).sort();
+  drawChart("c1","bx1",{data:{labels:keys.map(monthLabel),datasets:[
+    {type:"bar",label:"Revenue",data:keys.map(function(k){return mm[k].rev}),backgroundColor:teal,borderRadius:4,order:2},
+    {type:"line",label:"Gross Profit",data:keys.map(function(k){return mm[k].gp}),borderColor:ind,backgroundColor:ind,tension:.25,order:1}]},
+    options:baseOpts()},keys.length>0);
+  var reg=byRev(group(a,"Region"));
+  drawChart("c2","bx2",{type:"bar",data:{labels:reg.map(function(r){return r.name}),datasets:[{label:"Revenue",data:reg.map(function(r){return r.rev}),backgroundColor:teal,borderRadius:4}]},
+    options:baseOpts({indexAxis:"y",plugins:{legend:{display:false},tooltip:baseOpts().plugins.tooltip}})},reg.length>0);
+  var cat=byRev(group(a,"Category"));
+  drawChart("c3","bx3",{type:"doughnut",data:{labels:cat.map(function(r){return r.name}),datasets:[{data:cat.map(function(r){return r.rev}),backgroundColor:PAL(),borderColor:css("--card"),borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{position:"right",labels:{color:css("--mut")}},tooltip:baseOpts().plugins.tooltip}}},cat.length>0);
+  var st=byRev(group(a,"State")).slice(0,10);
+  drawChart("c4","bx4",{type:"bar",data:{labels:st.map(function(r){return r.name}),datasets:[{label:"Revenue",data:st.map(function(r){return r.rev}),backgroundColor:ind,borderRadius:4}]},
+    options:baseOpts({indexAxis:"y",plugins:{legend:{display:false},tooltip:baseOpts().plugins.tooltip}})},st.length>0);
+  var pr=byRev(group(a,"Product_Name")).slice(0,10);
+  drawChart("c5","bx5",{type:"bar",data:{labels:pr.map(function(r){return r.name}),datasets:[{label:"Revenue",data:pr.map(function(r){return r.rev}),backgroundColor:teal,borderRadius:4}]},
+    options:baseOpts({indexAxis:"y",plugins:{legend:{display:false},tooltip:baseOpts().plugins.tooltip}})},pr.length>0);
+  var cg=group(a,"Category").sort(function(x,y){return y.gp-x.gp});
+  drawChart("c6","bx6",{type:"bar",data:{labels:cg.map(function(r){return r.name}),datasets:[{label:"Gross Profit",data:cg.map(function(r){return r.gp}),backgroundColor:ind,borderRadius:4}]},
+    options:baseOpts({plugins:{legend:{display:false},tooltip:baseOpts().plugins.tooltip}})},cg.length>0);
+}
+
+/* ---------- tables ---------- */
+var TS={};   /* per-table sort state */
+var TABLES={};
+function table(id,cols,rows,opts){
+  opts=opts||{};TABLES[id]={cols:cols,rows:rows,opts:opts};
+  var st=TS[id]||(TS[id]=opts.sort?{k:opts.sort[0],d:opts.sort[1]}:{k:null,d:1});
+  var data=rows.slice();
+  if(st.k){var c=cols.filter(function(x){return x.k===st.k})[0];
+    data.sort(function(a,b){var x=c.v?c.v(a):a[st.k],y=c.v?c.v(b):b[st.k];
+      if(x===null||x===undefined||x==="")return 1;if(y===null||y===undefined||y==="")return -1;
+      if(typeof x==="number"&&typeof y==="number")return (x-y)*st.d;return String(x).localeCompare(String(y))*st.d})}
+  if(!data.length){$(id).innerHTML='<div class="msg">'+(opts.empty||"No data to show.")+"</div>";return data}
+  var h="<table><thead><tr>"+cols.map(function(c){
+    var as=st.k===c.k?(st.d===1?"ascending":"descending"):"none";
+    return '<th class="'+(c.n?"n":"")+'" aria-sort="'+as+'"><button type="button" data-t="'+id+'" data-k="'+c.k+'">'+esc(c.l)+"</button></th>"}).join("")+"</tr></thead><tbody>";
+  data.forEach(function(r){
+    h+='<tr class="'+(opts.cls?opts.cls(r):"")+'">'+cols.map(function(c){
+      var v=c.v?c.v(r):r[c.k];return '<td class="'+(c.n?"n":"")+'">'+esc(c.f?c.f(v,r):v)+"</td>"}).join("")+"</tr>"});
+  $(id).innerHTML=h+"</tbody></table>";
+  return data;
+}
+document.addEventListener("click",function(e){
+  var b=e.target.closest&&e.target.closest("th button[data-t]");if(!b)return;
+  var id=b.getAttribute("data-t"),k=b.getAttribute("data-k"),st=TS[id]||(TS[id]={k:null,d:1});
+  if(st.k===k)st.d=-st.d;else{st.k=k;st.d=1}
+  render();
+});
+
+var OCOLS=[
+  {k:"Order_ID",l:"Order ID"},{k:"od",l:"Order Date",f:function(v){return dstr(v)}},{k:"Customer_Name",l:"Customer"},{k:"City",l:"City"},
+  {k:"Product_Name",l:"Product"},{k:"q",l:"Quantity",n:1,f:function(v){return int(v)}},{k:"rev",l:"Revenue",n:1,f:function(v){return inr(v)}},
+  {k:"Payment_Status",l:"Payment Status"},{k:"Order_Status",l:"Order Status"},{k:"ed",l:"Expected Delivery",f:function(v){return dstr(v)}},{k:"ad",l:"Actual Delivery",f:function(v){return dstr(v)}}
+];
+var TODAY=(function(){var d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())})();
+function rowCls(r){
+  if(r.canc)return "canc";
+  if(r.late)return "late";
+  if(!r.deliv&&r.ed!==null&&r.ed<TODAY)return "over";
+  return "";
+}
+var ORDERS_SHOWN=[];
+
+/* ---------- main render ---------- */
+function render(){
+  var rows=filtered(),a=active(rows);
+  $("showing").textContent="Showing "+int(rows.length)+" of "+int(SALES.length)+" orders";
+
+  /* KPIs */
+  var rev=sum(a,"rev"),gp=sum(a,"gp"),mg=rev?gp/rev*100:0;
+  var pend=sum(a.filter(function(r){return r.pend}),"rev"),pendN=a.filter(function(r){return r.pend}).length;
+  var del=a.filter(function(r){return r.deliv}),late=a.filter(function(r){return r.late}).length;
+  if(!SALES.length){
+    $("kpis").innerHTML='<div class="msg" style="grid-column:1/-1">'+(SRC.sales.status==="Error"?"Sales data is not available yet. See the warning above.":"Loading sales data…")+"</div>";
+  }else if(!rows.length){
+    $("kpis").innerHTML='<div class="msg" style="grid-column:1/-1">No orders match these filters. Press Reset Filters to see everything.</div>';
+  }else{
+    var K=[["Total Revenue",inr(rev),"teal","excl. cancelled"],["Gross Profit",inr(gp),"teal","Revenue minus cost"],["Gross Profit Margin",pct(mg),"","Gross Profit ÷ Revenue"],
+      ["Number of Orders",int(a.length),"","excl. cancelled"],["Pending Payments",inr(pend),"amber",int(pendN)+" orders, Pending or Partially Paid at full value"],["Delayed Delivered Orders",int(late),"bad","of "+int(del.length)+" delivered"]];
+    $("kpis").innerHTML=K.map(function(k){return '<div class="kpi '+k[2]+'"><div class="l">'+k[0]+'</div><div class="v">'+k[1]+'</div><div class="s">'+k[3]+"</div></div>"}).join("");
+  }
+
+  renderCharts(rows);
+
+  /* Regional */
+  table("tRegion",[{k:"name",l:"Region"},{k:"n",l:"Orders",n:1,f:int},{k:"rev",l:"Revenue",n:1,f:function(v){return inr(v,0)}},{k:"gp",l:"Gross Profit",n:1,f:function(v){return inr(v,0)}},{k:"mg",l:"Margin %",n:1,f:function(v){return pct(v)}}],byRev(group(a,"Region")),{sort:["rev",-1]});
+  /* Product */
+  table("tProd",[{k:"name",l:"Product"},{k:"n",l:"Orders",n:1,f:int},{k:"q",l:"Units",n:1,f:int},{k:"rev",l:"Revenue",n:1,f:function(v){return inr(v,0)}},{k:"gp",l:"Gross Profit",n:1,f:function(v){return inr(v,0)}},{k:"mg",l:"Margin %",n:1,f:function(v){return pct(v)}}],group(a,"Product_Name"),{sort:["rev",-1]});
+  /* Customers */
+  var cu=byRev(group(a,"Customer_Name"));
+  var totalRev=sum(a,"rev"),top3=cu.slice(0,3).reduce(function(s,c){return s+c.rev},0);
+  var repeat=cu.filter(function(c){return c.n>1}).length;
+  $("custKpis").innerHTML=[["Customers",int(cu.length),""],["Repeat customers",cu.length?pct(repeat/cu.length*100,1):"0.0%",int(repeat)+" ordered more than once"],["Top 3 customers' share",totalRev?pct(top3/totalRev*100,1):"0.0%","of revenue"]]
+    .map(function(k){return '<div class="kpi"><div class="l">'+k[0]+'</div><div class="v">'+k[1]+'</div><div class="s">'+k[2]+"</div></div>"}).join("");
+  table("tCust",[{k:"name",l:"Customer"},{k:"n",l:"Orders",n:1,f:int},{k:"rev",l:"Revenue",n:1,f:function(v){return inr(v,0)}},{k:"gp",l:"Gross Profit",n:1,f:function(v){return inr(v,0)}},{k:"mg",l:"Margin %",n:1,f:function(v){return pct(v)}}],cu.slice(0,10),{sort:["rev",-1]});
+
+  /* Orders */
+  var q=$("oSearch").value.trim().toLowerCase();
+  var orows=q?rows.filter(function(r){return OCOLS.some(function(c){var v=r[c.k];if(c.k==="od"||c.k==="ed"||c.k==="ad")v=dstr(v);return String(v||"").toLowerCase().indexOf(q)>=0})}):rows;
+  ORDERS_SHOWN=table("tOrders",OCOLS,orows,{cls:rowCls,empty:"No orders match these filters."});
+  $("oCount").textContent=int(orows.length)+" matching orders";
+
+  /* Inventory */
+  var inv=invFiltered(),low=inv.filter(function(r){return r.low});
+  var cover=daysOfCover();
+  inv.forEach(function(r){var c=cover[r.Product_Name];r.cover=c===undefined?null:c});
+  low.sort(function(x,y){
+    var a1=x.cover===null?1e9:x.cover,b1=y.cover===null?1e9:y.cover;
+    if(a1!==b1)return a1-b1;return x.pct-y.pct});
+  $("invKpis").innerHTML=[["Low Stock Products",int(low.length),"bad","of "+int(inv.length)+" products"],["Cost to restock to reorder level",inr(low.reduce(function(s,r){return s+(r.reorder-r.stock)*r.uc},0),0),"amber","low-stock products only"]]
+    .map(function(k){return '<div class="kpi '+k[2]+'"><div class="l">'+k[0]+'</div><div class="v">'+k[1]+'</div><div class="s">'+k[3]+"</div></div>"}).join("");
+  $("alerts").innerHTML=low.length?low.map(function(r){
+    return '<div class="alert"><div><b>'+esc(r.Product_Name)+'</b><div class="note">'+int(r.stock)+" in stock, reorder level "+int(r.reorder)+" · "+esc(r.Supplier_Name||"")+" · "+esc(r.Warehouse_City||"")+"</div></div><div><span class=\"pill\">"+pct(r.pct,0)+" of level</span><div class=\"note\" style=\"text-align:right\">"+(r.cover===null?"No recent sales":"≈ "+r.cover.toFixed(0)+" days of cover")+"</div></div></div>"}).join(""):'<div class="msg">No products are below their reorder level.</div>';
+  var iq=$("iSearch").value.trim().toLowerCase();
+  var irows=iq?inv.filter(function(r){return [r.Product_ID,r.Product_Name,r.Category,r.Supplier_Name,r.Warehouse_City].join(" ").toLowerCase().indexOf(iq)>=0}):inv;
+  table("tInv",[{k:"Product_ID",l:"ID"},{k:"Product_Name",l:"Product"},{k:"Category",l:"Category"},{k:"stock",l:"Stock",n:1,f:int},{k:"reorder",l:"Reorder level",n:1,f:int},
+    {k:"cover",l:"Days of cover",n:1,f:function(v){return v===null?"n/a":v.toFixed(0)}},{k:"Warehouse_City",l:"Warehouse"}],irows,{cls:function(r){return r.low?"low":""},empty:"No inventory rows match."});
+
+  /* Team */
+  var reps=group(a,"Sales_Representative").map(function(g){
+    var rr=a.filter(function(r){return (r.Sales_Representative||"(blank)")===g.name&&r.deliv});
+    g.aov=g.n?g.rev/g.n:0;g.ot=rr.length?rr.filter(function(r){return !r.late}).length/rr.length*100:null;g.dn=rr.length;return g});
+  table("tTeam",[{k:"name",l:"Sales representative"},{k:"n",l:"Orders",n:1,f:int},{k:"rev",l:"Revenue",n:1,f:function(v){return inr(v,0)}},{k:"mg",l:"Margin %",n:1,f:function(v){return pct(v)}},
+    {k:"aov",l:"Avg order value",n:1,f:function(v){return inr(v,0)}},{k:"ot",l:"On-time delivery",n:1,f:function(v,r){return v===null?"n/a":pct(v,1)+" ("+r.dn+" delivered)"}}],reps,{sort:["rev",-1]});
+
+  insights(a,del,late,low);
+}
+function daysOfCover(){
+  var a=active(SALES),maxD=0;a.forEach(function(r){if(r.od>maxD)maxD=r.od});
+  if(!maxD)return {};
+  var from=maxD-90*DAY,u={};
+  a.forEach(function(r){if(r.od!==null&&r.od>from&&r.od<=maxD)u[r.Product_Name]=(u[r.Product_Name]||0)+r.q});
+  var out={};INV.forEach(function(r){var s=u[r.Product_Name];out[r.Product_Name]=s?r.stock/(s/90):null});
+  return out;
+}
+
+/* ---------- insights ---------- */
+function insights(a,del,late,low){
+  var box=$("insBox");
+  if(a.length<3){box.innerHTML='<div class="msg" style="grid-column:1/-1">Not enough orders match the filters to write reliable insights. Widen the filters.</div>';return}
+  var rev=sum(a,"rev"),out=[];
+  var reg=byRev(group(a,"Region"));
+  if(reg.length)out.push(["Top region",reg[0].name+" earns "+inr(reg[0].rev,0)+", which is "+pct(reg[0].rev/rev*100,1)+" of revenue across "+int(reg[0].n)+" orders."]);
+  var pr=byRev(group(a,"Product_Name"));
+  if(pr.length)out.push(["Top product",pr[0].name+" leads with "+inr(pr[0].rev,0)+" in revenue at a gross margin of "+pct(pr[0].mg,1)+"."]);
+  var cand=group(a,"Product_Name").filter(function(g){return g.n>=3});if(!cand.length)cand=group(a,"Product_Name");
+  cand.sort(function(x,y){return x.mg-y.mg});
+  if(cand.length)out.push(["Lowest-margin product",cand[0].name+" has the weakest margin at "+pct(cand[0].mg,1)+" on "+inr(cand[0].rev,0)+" of revenue ("+int(cand[0].n)+" orders). Review its price or supplier cost."]);
+  var pend=a.filter(function(r){return r.pend}),pv=sum(pend,"rev");
+  var owe=byRev(group(pend,"Customer_Name")).slice(0,3);
+  out.push(["Pending payments",inr(pv,0)+" ("+pct(rev?pv/rev*100:0,1)+" of revenue) is unpaid across "+int(pend.length)+" orders, counted at full order value."+(owe.length?" Largest balances: "+owe.map(function(o){return o.name+" "+inr(o.rev,0)}).join(", ")+".":"")]);
+  out.push(["Delivery performance",del.length?pct(late/del.length*100,1)+" of delivered orders ("+int(late)+" of "+int(del.length)+") arrived after the expected date.":"No delivered orders in the current selection."]);
+  out.push(["Stock alerts",low.length?int(low.length)+" product"+(low.length>1?"s are":" is")+" below reorder level. Most urgent: "+low.slice(0,3).map(function(r){return r.Product_Name}).join(", ")+".":"No products are below reorder level."]);
+  box.innerHTML=out.map(function(o){return '<div class="ins"><h4>'+esc(o[0])+"</h4><p>"+esc(o[1])+"</p></div>"}).join("");
+}
+
+/* ---------- CSV download ---------- */
+function csvCell(v){v=v===null||v===undefined?"":String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+$("btnCsv").addEventListener("click",function(){
+  var cols=["Order_ID","Order_Date","Customer_Name","Customer_Type","State","City","Region","Sales_Representative","Product_Name","Category","Quantity","Unit_Price","Unit_Cost","Payment_Status","Order_Status","Expected_Delivery_Date","Actual_Delivery_Date"];
+  var lines=[cols.join(",")].concat(ORDERS_SHOWN.map(function(r){return cols.map(function(c){return csvCell(r[c])}).join(",")}));
+  try{
+    var url=URL.createObjectURL(new Blob([lines.join("\r\n")],{type:"text/csv"}));
+    var a=document.createElement("a");a.href=url;a.download="mediroute_filtered_sales.csv";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},1000);
+  }catch(e){}
+});
+
+/* ---------- wiring ---------- */
+["fFrom","fTo","fRegion","fState","fCity","fProduct","fCategory","fPay","fOrd"].forEach(function(id){$(id).addEventListener("change",render)});
+$("oSearch").addEventListener("input",render);$("iSearch").addEventListener("input",render);
+$("btnReset").addEventListener("click",function(){["fFrom","fTo"].forEach(function(i){$(i).value=""});Object.keys(FIDS).forEach(function(k){$(FIDS[k]).value=""});$("oSearch").value="";render()});
+$("btnRefresh").addEventListener("click",function(){loadAll(true)});
+setInterval(function(){loadAll(false)},60000);
+
+/* settings */
+function openSettings(){$("uSales").value=SRC.sales.url;$("uInv").value=SRC.inv.url;$("resSales").textContent="";$("resInv").textContent="";$("settings").hidden=false}
+$("btnSettings").addEventListener("click",openSettings);
+$("closeSettings").addEventListener("click",function(){$("settings").hidden=true});
+function testLink(s,url,res){
+  res.className="res";res.textContent="Testing…";
+  return fetch(url,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("Server answered with status "+r.status);return r.text()}).then(function(t){
+    var rows=parseCSV(t);if(!rows.length||!(s.need in rows[0]))throw new Error("Not the expected "+s.name+" CSV (column "+s.need+" not found)");
+    res.className="res ok";res.textContent="Link works: "+rows.length+" data rows found.";return true;
+  }).catch(function(e){res.className="res bad";res.textContent="Test failed: "+e.message+". Check your internet connection, that the sheet is still published to the web, and that the link is correct.";return false});
+}
+function wire(s,inputId,resId,saveId,testId,fileId,storeKey){
+  $(testId).addEventListener("click",function(){testLink(s,$(inputId).value.trim(),$(resId))});
+  $(saveId).addEventListener("click",function(){
+    s.url=$(inputId).value.trim();store(storeKey,s.url);s.mode="live";
+    $(resId).className="res";$(resId).textContent="Saved. Loading…";
+    loadSource(s,true).then(function(){fillOptions();render();$(resId).className="res "+(s.status==="Error"?"bad":"ok");$(resId).textContent=s.status==="Error"?"Error: "+s.err:"Connected."});
+  });
+  $(fileId).addEventListener("change",function(e){
+    var f=e.target.files&&e.target.files[0];if(!f)return;
+    var fr=new FileReader();fr.onload=function(){
+      var rows=parseCSV(String(fr.result));
+      if(!rows.length||!(s.need in rows[0])){$(resId).className="res bad";$(resId).textContent="That file is not the expected "+s.name+" CSV (column "+s.need+" not found). Nothing was changed.";return}
+      applyRows(s,rows);s.mode="upload";s.status="Uploaded file";s.err="";s.last=new Date();setBadge(s);showWarnings();fillOptions();render();
+      $(resId).className="res ok";$(resId).textContent="Loaded "+rows.length+" rows from "+f.name+". Automatic refresh is paused for this source until you press Refresh Data.";
+    };fr.readAsText(f);e.target.value="";
+  });
+}
+wire(SRC.sales,"uSales","resSales","saveSales","testSales","fileSales","mr_sales");
+wire(SRC.inv,"uInv","resInv","saveInv","testInv","fileInv","mr_inv");
+$("resetLinks").addEventListener("click",function(){SRC.sales.url=DEF.sales;SRC.inv.url=DEF.inv;store("mr_sales",DEF.sales);store("mr_inv",DEF.inv);$("uSales").value=DEF.sales;$("uInv").value=DEF.inv});
+window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").addEventListener&&window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",function(){setTimeout(render,50)});
+
+/* test hook: lets a checker load rows without network */
+window.__mr={load:function(s,i){applyRows(SRC.sales,s);applyRows(SRC.inv,i);SRC.sales.status="Connected";SRC.inv.status="Connected";SRC.sales.last=SRC.inv.last=new Date();setBadge(SRC.sales);setBadge(SRC.inv);fillOptions();render()},parse:parseCSV};
+
+setBadge(SRC.sales);setBadge(SRC.inv);render();loadAll(false);
+})();
+</script>
+
+</body></html>
